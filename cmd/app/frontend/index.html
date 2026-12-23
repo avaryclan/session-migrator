@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session Migrator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Перенос сессий Claude Code</h1>
+    <p class="muted">Копирует список локальных сессий из одной учётной записи в другую на этом компьютере. Прежняя учётная запись не меняется.</p>
+  </header>
+
+  <p id="test" class="note" hidden>Тестовый режим: приложение работает с копией данных.</p>
+  <p id="running" class="note warn" hidden>Claude ещё работает. Закройте его через значок в трее или строке меню, а также claude в терминалах.</p>
+  <p id="message" class="note" role="alert" hidden></p>
+
+  <section id="empty" hidden>
+    <h2>Нужны две учётные записи</h2>
+    <p>Войдите в Claude под новой учётной записью, откройте вкладку Code и начните любую сессию. Затем вернитесь сюда.</p>
+    <button id="reload">Проверить снова</button>
+  </section>
+
+  <section id="work" hidden>
+    <div class="pair">
+      <div><label for="from">Откуда</label><select id="from"></select><ul id="fromInfo" class="recent"></ul></div>
+      <div><label for="to">Куда</label><select id="to"></select><ul id="toInfo" class="recent"></ul></div>
+    </div>
+    <p id="orgs" class="note warn" hidden>Это разные организации. Убедитесь, что рабочие сессии можно переносить в другую.</p>
+
+    <div class="tools">
+      <label class="check"><input type="checkbox" id="all"> <span id="count"></span></label>
+      <input type="search" id="search" placeholder="Найти по названию или папке" aria-label="Найти сессию">
+    </div>
+    <ul id="cards" class="cards"></ul>
+
+    <div class="actions">
+      <button id="go" class="primary">Перенести выбранные</button>
+      <button id="trial">Перенести одну для пробы</button>
+    </div>
+  </section>
+
+  <section id="history" hidden>
+    <h2>Прошлые переносы</h2>
+    <ul id="runs" class="cards"></ul>
+  </section>
+</main>
+
+<dialog id="ask">
+  <form method="dialog">
+    <h2 id="askTitle"></h2>
+    <p id="askText"></p>
+    <div class="actions"><button value="yes" class="primary" id="askYes"></button><button value="no">Отмена</button></div>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

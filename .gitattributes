@@ -1,0 +1,3 @@
+* text=auto
+*.sh text eol=lf
+/marketplace/plugins/session-migrator/tools/session-migrator text eol=lf

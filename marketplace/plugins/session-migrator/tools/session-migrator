@@ -1,0 +1,11 @@
+#!/bin/sh
+# Starts the build for this system.
+dir=$(cd "$(dirname "$0")" && pwd) || exit 1
+case "$(uname -s)-$(uname -m)" in
+  Darwin-arm64) bin=session-migrator-darwin-arm64 ;;
+  Darwin-x86_64) bin=session-migrator-darwin-amd64 ;;
+  MINGW*|MSYS*|CYGWIN*) bin=session-migrator-windows-amd64.exe ;;
+  *) echo "Поддерживаются только Windows и macOS." >&2; exit 1 ;;
+esac
+[ -x "$dir/$bin" ] || chmod +x "$dir/$bin" || exit 1
+exec "$dir/$bin" "$@"

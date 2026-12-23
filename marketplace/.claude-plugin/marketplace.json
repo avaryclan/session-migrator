@@ -1,0 +1,12 @@
+{
+  "name": "session-migrator",
+  "owner": { "name": "avaryclan" },
+  "description": "Перенос локальных сессий Claude Code между учётными записями",
+  "plugins": [
+    {
+      "name": "session-migrator",
+      "source": "./plugins/session-migrator",
+      "description": "Переносит локальные сессии Claude Code из одной учётной записи в другую на том же компьютере"
+    }
+  ]
+}

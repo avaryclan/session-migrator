@@ -1,0 +1,5 @@
+/build/
+/.claude/
+*.exe
+*.syso
+/copy-claude-sessions*.ps1
