@@ -109,7 +109,13 @@ func run(args []string, inside bool) error {
 			fmt.Println("Учётные записи не найдены.")
 		}
 		for i, pl := range places {
-			fmt.Printf("[%d] учётная запись %s\n    организация %s; сессий: %d\n", i+1, pl.Account, pl.Org, pl.Count)
+			mark := ""
+			if pl.Active {
+				mark = " (текущая)"
+			} else if !pl.InUse {
+				mark = " (старая папка, Claude её не использует)"
+			}
+			fmt.Printf("[%d] учётная запись %s%s\n    организация %s; сессий: %d\n    папка %s\n", i+1, pl.Account, mark, pl.Org, pl.Count, pl.Path)
 			for _, t := range pl.Recent {
 				fmt.Printf("    - %s\n", t)
 			}

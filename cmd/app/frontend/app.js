@@ -136,7 +136,7 @@ async function load(keep) {
   if (places.length < 2) return;
   for (const id of ['from', 'to']) {
     $(id).replaceChildren(...places.map(p => {
-      const o = el('option', '', [p.account.slice(0, 8), sessions(p.count), date(p.lastActivity)].filter(Boolean).join(' · '));
+      const o = el('option', '', [p.account.slice(0, 8), p.active ? 'текущая' : p.inUse ? '' : 'старая папка', sessions(p.count), date(p.lastActivity)].filter(Boolean).join(' · '));
       o.value = p.path;
       return o;
     }));
@@ -144,10 +144,11 @@ async function load(keep) {
   if (old && places.some(p => p.path === old.from) && places.some(p => p.path === old.to)) {
     $('from').value = old.from; $('to').value = old.to;
   } else {
-    // The fuller account is most likely the old one, the latest other one the new.
-    const from = places.reduce((a, b) => b.count > a.count ? b : a);
+    // Sessions go to the account in use now, most likely from the fullest other one.
+    const active = places.find(p => p.active);
+    const from = places.filter(p => p !== active).reduce((a, b) => b.count > a.count ? b : a);
     $('from').value = from.path;
-    $('to').value = places.find(p => p !== from).path;
+    $('to').value = (active || places.find(p => p !== from)).path;
   }
   await plan();
 }

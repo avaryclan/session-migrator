@@ -35,6 +35,7 @@ claude plugin install session-migrator@session-migrator
 sh scripts/build-app.sh     # приложение, build/release
 sh scripts/build-plugin.sh  # плагин, build/marketplace
 sh scripts/smoke.sh         # проверка обоих на выдуманных данных
+python scripts/pack-plugin.py  # архив плагина для загрузки в организацию
 ```
 
 ## Проверка

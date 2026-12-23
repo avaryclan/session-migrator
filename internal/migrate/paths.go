@@ -27,7 +27,7 @@ type Paths struct {
 func DefaultPaths() (Paths, error) {
 	if s := os.Getenv("MIGRATOR_SESSIONS_ROOT"); s != "" {
 		p := Paths{
-			SessionRoots:   []string{s},
+			SessionRoots:   filepath.SplitList(s),
 			TranscriptRoot: os.Getenv("MIGRATOR_TRANSCRIPTS_ROOT"),
 			BackupRoot:     os.Getenv("MIGRATOR_BACKUP_ROOT"),
 			Custom:         true,
@@ -57,8 +57,10 @@ func DefaultPaths() (Paths, error) {
 		// Installed from a package, the app has its own copy of AppData.
 		packaged, _ := filepath.Glob(filepath.Join(os.Getenv("LOCALAPPDATA"), "Packages", "Claude_*", "LocalCache", "Roaming", "Claude", sessions))
 		candidates = append(candidates, packaged...)
+		candidates = append(candidates, profiles(os.Getenv("LOCALAPPDATA"), sessions)...)
 	case "darwin":
 		candidates = append(candidates, filepath.Join(home, "Library", "Application Support", "Claude", sessions))
+		candidates = append(candidates, profiles(filepath.Join(home, "Library", "Application Support"), sessions)...)
 	default:
 		return Paths{}, errors.New("поддерживаются только Windows и macOS")
 	}
@@ -68,4 +70,14 @@ func DefaultPaths() (Paths, error) {
 		}
 	}
 	return p, nil
+}
+
+// profiles finds the folders of the newer Claude installer, which keeps its
+// data in Claude-Data/<profile> instead of Claude.
+func profiles(base, sessions string) []string {
+	if base == "" {
+		return nil
+	}
+	found, _ := filepath.Glob(filepath.Join(base, "Claude-Data", "*", sessions))
+	return found
 }

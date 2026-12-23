@@ -42,7 +42,12 @@ type Card struct {
 
 // Place is the session folder of one account in one organization.
 type Place struct {
-	Path         string    `json:"path"`
+	Path string `json:"path"`
+	// Active marks the account Claude is signed in to now.
+	Active bool `json:"active"`
+	// InUse is false for a data folder that an earlier installation of Claude
+	// left behind: the app does not show what is copied there.
+	InUse        bool      `json:"inUse"`
 	Account      string    `json:"account"`
 	Org          string    `json:"org"`
 	Count        int       `json:"count"`
@@ -52,9 +57,11 @@ type Place struct {
 	cards []Card
 }
 
-// Discover lists the accounts found on this computer, latest first.
+// Discover lists the accounts found on this computer: the active one first,
+// then the latest.
 func Discover(p Paths) ([]Place, error) {
 	places := []Place{}
+	current, account, activeOrg := currentRoot(p.SessionRoots)
 	for _, root := range p.SessionRoots {
 		accounts, err := os.ReadDir(root)
 		if err != nil {
@@ -72,7 +79,8 @@ func Discover(p Paths) ([]Place, error) {
 				if !o.IsDir() || !uuidName.MatchString(o.Name()) {
 					continue
 				}
-				pl := Place{Path: filepath.Join(root, a.Name(), o.Name()), Account: a.Name(), Org: o.Name(), Recent: []string{}}
+				pl := Place{Path: filepath.Join(root, a.Name(), o.Name()), Account: a.Name(), Org: o.Name(), Recent: []string{}, InUse: root == current}
+				pl.Active = pl.InUse && strings.EqualFold(pl.Account, account) && strings.EqualFold(pl.Org, activeOrg)
 				if pl.cards, err = readCards(pl.Path); err != nil {
 					return nil, err
 				}
@@ -89,8 +97,46 @@ func Discover(p Paths) ([]Place, error) {
 			}
 		}
 	}
-	sort.SliceStable(places, func(i, j int) bool { return places[i].LastActivity.After(places[j].LastActivity) })
+	sort.SliceStable(places, func(i, j int) bool {
+		a, b := places[i], places[j]
+		if a.Active != b.Active {
+			return a.Active
+		}
+		if a.InUse != b.InUse {
+			return a.InUse
+		}
+		return a.LastActivity.After(b.LastActivity)
+	})
 	return places, nil
+}
+
+// currentRoot tells which data folder Claude uses now and who is signed in.
+// The app rewrites config.json next to the sessions all the time, so the folder
+// with the latest one is in use.
+func currentRoot(roots []string) (root, account, org string) {
+	var latest time.Time
+	for _, r := range roots {
+		config := filepath.Join(filepath.Dir(r), "config.json")
+		info, err := os.Stat(config)
+		if err != nil {
+			if info, err = os.Stat(r); err != nil {
+				continue
+			}
+		}
+		if root != "" && !info.ModTime().After(latest) {
+			continue
+		}
+		root, latest = r, info.ModTime()
+		var c struct {
+			Account string `json:"lastKnownAccountUuid"`
+			Org     string `json:"lastActiveOrgUuid"`
+		}
+		if data, err := os.ReadFile(config); err == nil {
+			_ = json.Unmarshal(data, &c) // without it no account is marked
+		}
+		account, org = c.Account, c.Org
+	}
+	return
 }
 
 func readCards(dir string) ([]Card, error) {

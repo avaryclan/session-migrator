@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 const (
@@ -224,5 +225,76 @@ func TestCopyFileNeverOverwrites(t *testing.T) {
 	}
 	if data, _ := os.ReadFile(filepath.Join(d, "b")); string(data) != "old" {
 		t.Fatal("overwritten")
+	}
+}
+
+// A computer where Claude moved from the old data folder to a new one.
+func TestTwoDataFolders(t *testing.T) {
+	base := t.TempDir()
+	t.Setenv("LOCALAPPDATA", base)
+	old := filepath.Join(base, "Roaming", "Claude", "claude-code-sessions")
+	now := filepath.Join(base, "Claude-Data", "claude_x1", "claude-code-sessions")
+	if got := profiles(base, "claude-code-sessions"); len(got) != 0 {
+		t.Fatalf("nothing to find yet, got %v", got)
+	}
+	p := Paths{TranscriptRoot: filepath.Join(base, "projects"), BackupRoot: filepath.Join(base, "backup"), Custom: true}
+	add := func(root, acc string, n int) {
+		put(t, filepath.Join(root, acc, org, card(n)), fmt.Sprintf(`{"sessionId":"local_%s","cliSessionId":"%s","lastActivityAt":%d}`, id(n), id(100+n), 1700000000000+n))
+		put(t, filepath.Join(p.TranscriptRoot, "p", id(100+n)+".jsonl"), "talk")
+	}
+	add(old, accA, 9) // the latest card is in the old folder on purpose
+	add(old, accB, 1)
+	add(now, accA, 2)
+	add(now, accB, 3)
+	put(t, filepath.Join(filepath.Dir(old), "config.json"), `{"lastKnownAccountUuid":"`+accA+`","lastActiveOrgUuid":"`+org+`"}`)
+	put(t, filepath.Join(filepath.Dir(now), "config.json"), `{"lastKnownAccountUuid":"`+accB+`","lastActiveOrgUuid":"`+org+`"}`)
+	past := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(filepath.Join(filepath.Dir(old), "config.json"), past, past); err != nil {
+		t.Fatal(err)
+	}
+	p.SessionRoots = append([]string{old}, profiles(base, "claude-code-sessions")...)
+
+	places, err := Discover(p)
+	if err != nil || len(places) != 4 {
+		t.Fatalf("%d places, %v", len(places), err)
+	}
+	in := func(root, acc string) string { return filepath.Join(root, acc, org) }
+	if places[0].Path != in(now, accB) || !places[0].Active || places[1].Path != in(now, accA) || !places[1].InUse {
+		t.Fatalf("wrong order: %+v", places)
+	}
+	for _, pl := range places[1:] {
+		if pl.Active {
+			t.Errorf("%s must not be active", pl.Path)
+		}
+	}
+	if places[2].InUse || places[3].InUse {
+		t.Error("the old folder must be marked")
+	}
+	if _, err := Migrate(p, in(now, accA), in(old, accB), []string{card(2)}); err == nil {
+		t.Error("copying into the old folder must be refused")
+	}
+	for from, n := range map[string]int{in(now, accA): 2, in(old, accA): 9} {
+		r, err := Migrate(p, from, in(now, accB), []string{card(n)})
+		if err != nil || !exists(filepath.Join(in(now, accB), card(n))) {
+			t.Fatalf("from %s: %v", from, err)
+		}
+		if _, err := Undo(p, r.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestUndoStillWorksInOldFolder(t *testing.T) {
+	p, a, b := setup(t)
+	r, err := Migrate(p, a, b, []string{card(1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := filepath.Join(t.TempDir(), "claude-code-sessions")
+	put(t, filepath.Join(filepath.Dir(now), "config.json"), "{}")
+	put(t, filepath.Join(now, accB, org, "x"), "")
+	p.SessionRoots = append(p.SessionRoots, now)
+	if n, err := Undo(p, r.ID); err != nil || n != 1 {
+		t.Fatalf("%d, %v", n, err)
 	}
 }

@@ -63,6 +63,8 @@ func pick(p Paths, from, to string) (src, dst Place, err error) {
 		err = errors.New("учётная запись не найдена на этом компьютере")
 	} else if src.Path == dst.Path {
 		err = errors.New("выбрана одна и та же учётная запись")
+	} else if !dst.InUse {
+		err = errors.New("Claude больше не использует папку, куда вы переносите: сессии там не будут видны. Выберите учётную запись с пометкой «текущая»")
 	}
 	return
 }
