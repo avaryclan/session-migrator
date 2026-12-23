@@ -23,7 +23,7 @@ func openWindow(args []string) error {
 	}
 	err = cmd.Start()
 	if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
-		return fmt.Errorf("система не дала открыть окно отдельно от Claude: %w", err)
+		return fmt.Errorf("система не дала открыть окно отдельно от Claude; закройте Claude и сделайте перенос приложением SessionMigrator: %w", err)
 	}
 	if err != nil {
 		return err

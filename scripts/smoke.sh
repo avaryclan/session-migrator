@@ -41,7 +41,17 @@ sh "$cli" undo "$(last_run)" -yes; expect 0 "отмена"
 sh "$cli" migrate -from 1 -to 2 -yes; expect 3 "перенос всех"
 for f in "$src"/*; do cmp "$f" "$dst/$(basename "$f")"; done
 sh "$cli" undo "$(last_run)" -yes; expect 0 "отмена всех"
-sh "$cli" migrate -from 1 -to 2 -yes -window; wait_for 3 "перенос в отдельном окне"
+if out=$(sh "$cli" migrate -from 1 -to 2 -yes -window 2>&1); then
+  wait_for 3 "перенос в отдельном окне"
+else
+  echo "$out"
+  # GitHub's Windows runners forbid processes to leave the build job. Refusing
+  # is then the right answer; the window itself has to be tested locally.
+  case "${GITHUB_ACTIONS:-}-$(uname -s)-$out" in
+  true-M*"не дала открыть окно отдельно"*) expect 0 "отказ без изменений (само окно здесь не проверено)" ;;
+  *) echo "ОШИБКА: окно не открылось" >&2; exit 1 ;;
+  esac
+fi
 
 case "$(uname -s)" in
 Darwin) app=build/SessionMigrator.app/Contents/MacOS/SessionMigrator ;;
