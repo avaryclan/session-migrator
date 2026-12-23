@@ -1,6 +1,6 @@
 {
   "name": "session-migrator",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Переносит локальные сессии Claude Code из одной учётной записи в другую на том же компьютере",
   "author": { "name": "avaryclan" }
 }
